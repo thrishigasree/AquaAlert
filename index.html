@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="AquaAlert India - Coastal Safety, IMD Cyclone Monitoring, & Potential Fishing Zone Advisories.">
+  <title>AquaAlert India | Coastal Safety & IMD Marine Alerts</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Leaflet Map CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  <!-- Custom Styling -->
+  <link rel="stylesheet" href="style.css">
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="ocean-background"></div>
+  <div class="ocean-overlay"></div>
+
+  <!-- Header Section -->
+  <header class="app-header">
+    <div class="header-container">
+      <div class="logo-area">
+        <div class="pulse-wave-container">
+          <div class="pulse-ring"></div>
+          <i data-lucide="waves" class="logo-icon"></i>
+        </div>
+        <span class="logo-text">Aqua<span class="gradient-text">Alert</span> <span class="country-tag">India</span></span>
+      </div>
+
+      <nav class="nav-links">
+        <button class="nav-btn active" data-target="dashboard-view">
+          <i data-lucide="layout-dashboard"></i>
+          <span data-i18n="nav_dashboard">Dashboard</span>
+        </button>
+        <button class="nav-btn" data-target="map-view">
+          <i data-lucide="map"></i>
+          <span data-i18n="nav_map">Interactive Map</span>
+        </button>
+        <button class="nav-btn" data-target="ai-predictor-view">
+          <i data-lucide="brain-circuit"></i>
+          <span data-i18n="nav_ai">AI Risk Model</span>
+        </button>
+        <button class="nav-btn" data-target="alerts-view">
+          <i data-lucide="bell-ring"></i>
+          <span data-i18n="nav_alerts">Hazard Alerts</span>
+          <span class="badge-count" id="header-alert-count">3</span>
+        </button>
+        <button class="nav-btn sos-nav-btn" data-target="sos-view">
+          <i data-lucide="alert-triangle"></i>
+          <span data-i18n="nav_sos">SOS EMERGENCY</span>
+        </button>
+      </nav>
+
+      <div class="header-actions">
+        <!-- Language Switcher -->
+        <div class="lang-selector">
+          <i data-lucide="globe" class="lang-icon"></i>
+          <select id="lang-select">
+            <option value="en">English</option>
+            <option value="ta">தமிழ் (Tamil)</option>
+            <option value="hi">हिन्दी (Hindi)</option>
+            <option value="te">తెలుగు (Telugu)</option>
+            <option value="ml">മലയാളം (Malayalam)</option>
+          </select>
+        </div>
+
+        <div class="live-status">
+          <span class="status-dot green"></span>
+          <span class="status-text" data-i18n="status_online">System Live</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Areas -->
+  <main class="app-content">
+
+    <!-- VIEW 1: DASHBOARD -->
+    <section id="dashboard-view" class="view-section active">
+      <div class="dashboard-grid">
+        
+        <!-- Welcome Banner & Location -->
+        <div class="card welcome-card col-span-3">
+          <div class="welcome-text-container">
+            <h1 data-i18n="welcome_title">Indian Coastline Operations</h1>
+            <p data-i18n="welcome_subtitle">Real-time sea state warnings for Bay of Bengal, Arabian Sea, and Indian Ocean.</p>
+          </div>
+          <div class="location-picker-card">
+            <label for="beach-select" data-i18n="select_beach_label">Select Monitored Coast:</label>
+            <select id="beach-select" class="glass-select">
+              <!-- Dynamically populated with Indian beach regions -->
+            </select>
+          </div>
+        </div>
+
+        <!-- Weather and Wave Cards Grid -->
+        <div class="stats-container col-span-3">
+          <!-- Wave height card -->
+          <div class="card stat-card glass-glow-cyan">
+            <div class="stat-header">
+              <span class="stat-title" data-i18n="stat_wave_height">Swell/Wave Height</span>
+              <i data-lucide="trending-up" class="stat-icon cyan"></i>
+            </div>
+            <div class="stat-body">
+              <span class="stat-value" id="val-wave-height">--</span>
+              <span class="stat-unit">meters</span>
+            </div>
+            <div class="stat-footer">
+              <span class="stat-subtext" id="val-wave-dir">Swell Angle: --</span>
+            </div>
+          </div>
+
+          <!-- Wind Speed Card -->
+          <div class="card stat-card glass-glow-blue">
+            <div class="stat-header">
+              <span class="stat-title" data-i18n="stat_wind">Wind Velocity</span>
+              <i data-lucide="wind" class="stat-icon blue"></i>
+            </div>
+            <div class="stat-body">
+              <span class="stat-value" id="val-wind-speed">--</span>
+              <span class="stat-unit">knots</span>
+            </div>
+            <div class="stat-footer">
+              <span class="stat-subtext" id="val-wind-dir">Direction: --</span>
+            </div>
+          </div>
+
+          <!-- Water Temp Card -->
+          <div class="card stat-card glass-glow-emerald">
+            <div class="stat-header">
+              <span class="stat-title" data-i18n="stat_temp">Water Temperature</span>
+              <i data-lucide="thermometer" class="stat-icon emerald"></i>
+            </div>
+            <div class="stat-body">
+              <span class="stat-value" id="val-temp">--</span>
+              <span class="stat-unit">°C</span>
+            </div>
+            <div class="stat-footer">
+              <span class="stat-subtext" id="val-uv-index">UV Index: --</span>
+            </div>
+          </div>
+
+          <!-- Tide levels card -->
+          <div class="card stat-card glass-glow-purple">
+            <div class="stat-header">
+              <span class="stat-title" data-i18n="stat_tide">Tide Amplitude</span>
+              <i data-lucide="gauge" class="stat-icon purple"></i>
+            </div>
+            <div class="stat-body">
+              <span class="stat-value" id="val-tide">--</span>
+              <span class="stat-unit">meters</span>
+            </div>
+            <div class="stat-footer">
+              <span class="stat-subtext" id="val-tide-status">Status: --</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- NEW: IMD Cyclone Warning & PFZ Panel -->
+        <div class="card imd-bulletin-card col-span-1">
+          <div class="card-header border-bottom">
+            <h2 data-i18n="imd_bulletin_title">IMD Cyclone & Sea State</h2>
+            <span class="imd-badge" id="imd-alert-level">Cyclone Watch</span>
+          </div>
+          <div class="card-body">
+            <div class="imd-status-box">
+              <div class="status-row">
+                <span class="label" data-i18n="basin_monitored">Basin Area:</span>
+                <strong id="val-sea-basin" class="value text-cyan">Bay of Bengal</strong>
+              </div>
+              <div class="status-row">
+                <span class="label" data-i18n="imd_warning_level">Alert Color:</span>
+                <span id="val-imd-color" class="badge orange">Orange Alert</span>
+              </div>
+            </div>
+            
+            <div class="imd-bulletin-text text-secondary margin-top-sm" id="val-imd-bulletin">
+              IMD alerts active for deep depression. Heavy rainfall and gale-force wind velocities predicted.
+            </div>
+
+            <!-- NEW: Fishing zone advisory segment -->
+            <div class="pfz-advisory-box margin-top-md border-top">
+              <h3 class="subsection-title" data-i18n="pfz_title">Fishing Advisory (INCOIS)</h3>
+              <div class="pfz-stats">
+                <div class="pfz-stat-row">
+                  <span data-i18n="pfz_chlorophyll">Chlorophyll density:</span>
+                  <span id="val-pfz-chloro" class="text-emerald">High (Good yield)</span>
+                </div>
+                <div class="pfz-stat-row">
+                  <span data-i18n="pfz_status">Sea Suitability:</span>
+                  <span id="val-pfz-status" class="badge green">Safe for Trawlers</span>
+                </div>
+              </div>
+              <p class="fishermen-advisory text-secondary small-text margin-top-xs" id="val-fisherman-advice">
+                Country crafts advised not to venture beyond 10km due to high shore waves.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mini Interactive Map Preview (centered on India) -->
+        <div class="card map-preview-card col-span-2">
+          <div class="card-header">
+            <h2 data-i18n="dashboard_map_title">Live Indian Coastal Map</h2>
+            <button class="btn btn-sm btn-outline-cyan" data-action="go-to-map">
+              <span data-i18n="btn_fullscreen">Expand Fullscreen</span>
+              <i data-lucide="maximize-2"></i>
+            </button>
+          </div>
+          <div class="card-body">
+            <div id="mini-map" class="map-wrapper"></div>
+          </div>
+        </div>
+
+        <!-- Quick AI Risk Forecast Panel -->
+        <div class="card quick-ai-card col-span-1">
+          <div class="card-header border-bottom">
+            <h2 data-i18n="dashboard_ai_title">AI Risk Matrix</h2>
+            <span class="badge" id="dash-risk-badge">Low Risk</span>
+          </div>
+          <div class="card-body centered-flex">
+            <div class="risk-gauge-container">
+              <svg viewBox="0 0 100 50" class="gauge-svg">
+                <path d="M 10 50 A 40 40 0 0 1 90 50" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="10" stroke-linecap="round"/>
+                <path id="gauge-risk-fill" d="M 10 50 A 40 40 0 0 1 90 50" fill="none" stroke="url(#cyan-grad)" stroke-width="10" stroke-linecap="round" stroke-dasharray="126" stroke-dashoffset="126"/>
+                <defs>
+                  <linearGradient id="cyan-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#00f2fe"/>
+                    <stop offset="100%" stop-color="#4facfe"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+              <div class="gauge-value" id="dash-risk-percentage">0%</div>
+              <div class="gauge-label" data-i18n="risk_probability">Safety Index</div>
+            </div>
+            
+            <div class="risk-factors">
+              <div class="factor-row">
+                <span class="factor-name" data-i18n="factor_rip">Rip Currents</span>
+                <span class="factor-status green" id="factor-rip-val">Safe</span>
+              </div>
+              <div class="factor-row">
+                <span class="factor-name" data-i18n="factor_waves">Wave Size</span>
+                <span class="factor-status green" id="factor-wave-val">Normal</span>
+              </div>
+              <div class="factor-row">
+                <span class="factor-name" data-i18n="factor_wind">Crosswind Gusts</span>
+                <span class="factor-status green" id="factor-wind-val">Gentle</span>
+              </div>
+            </div>
+            
+            <button class="btn btn-cyan btn-full-width" data-action="go-to-ai" data-i18n="btn_full_analysis">Run Full AI Simulation</button>
+          </div>
+        </div>
+
+        <!-- Tide and Wave Prediction Chart -->
+        <div class="card chart-card col-span-2">
+          <div class="card-header">
+            <h2 data-i18n="dashboard_chart_title">24-Hour Wave and Wind Forecast</h2>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-color cyan"></span><span data-i18n="legend_wave">Wave Height (m)</span></span>
+              <span class="legend-item"><span class="legend-color purple"></span><span data-i18n="legend_wind">Wind Speed (kts)</span></span>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="chart-container">
+              <canvas id="wave-forecast-chart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: INTERACTIVE MAP -->
+    <section id="map-view" class="view-section">
+      <div class="map-view-container">
+        <div class="map-sidebar">
+          <div class="sidebar-search">
+            <i data-lucide="search" class="search-icon"></i>
+            <input type="text" id="map-search-input" placeholder="Search beaches, hazards..." data-i18n-placeholder="search_placeholder">
+          </div>
+          
+          <div class="sidebar-list-container">
+            <h3 data-i18n="monitored_zones">Monitored Zones</h3>
+            <div class="zones-list" id="zones-list-wrapper">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+
+          <div class="map-legend-box">
+            <h4 data-i18n="map_legend">Map Legend</h4>
+            <div class="legend-row"><span class="dot green"></span> <span data-i18n="legend_low_risk">Low Risk (Safe)</span></div>
+            <div class="legend-row"><span class="dot orange"></span> <span data-i18n="legend_med_risk">Medium Risk (Caution)</span></div>
+            <div class="legend-row"><span class="dot red"></span> <span data-i18n="legend_high_risk">High Risk (Extreme Hazard)</span></div>
+          </div>
+        </div>
+
+        <div class="main-map-area">
+          <div id="full-map" class="map-wrapper"></div>
+          <!-- Floating Map Layers panel -->
+          <div class="floating-controls">
+            <button class="map-control-btn active" id="layer-satellite" title="Satellite Base">
+              <i data-lucide="image"></i>
+            </button>
+            <button class="map-control-btn" id="layer-topo" title="Ocean Topographic">
+              <i data-lucide="map-pin"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: AI RISK MODEL -->
+    <section id="ai-predictor-view" class="view-section">
+      <div class="ai-container">
+        <!-- Input Panel -->
+        <div class="card ai-input-card">
+          <div class="card-header border-bottom">
+            <h2 data-i18n="ai_inputs_title">Ocean Environmental Variables</h2>
+            <p data-i18n="ai_inputs_subtitle">Adjust parameters to simulate risk levels and predict hazard warnings.</p>
+          </div>
+          <div class="card-body">
+            <form id="ai-sim-form">
+              <div class="form-group">
+                <label data-i18n="sim_swell_height">Swell Height (meters)</label>
+                <div class="range-wrapper">
+                  <input type="range" id="sim-swell" min="0.1" max="10.0" step="0.1" value="1.5">
+                  <span class="range-value" id="sim-swell-val">1.5m</span>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label data-i18n="sim_swell_period">Swell Period (seconds)</label>
+                <div class="range-wrapper">
+                  <input type="range" id="sim-period" min="4" max="25" step="1" value="10">
+                  <span class="range-value" id="sim-period-val">10s</span>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label data-i18n="sim_wind_speed">Wind Velocity (knots)</label>
+                <div class="range-wrapper">
+                  <input type="range" id="sim-wind" min="0" max="60" step="1" value="12">
+                  <span class="range-value" id="sim-wind-val">12kts</span>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label data-i18n="sim_tide_stage">Tide Current State</label>
+                <select id="sim-tide" class="glass-select">
+                  <option value="slack" data-i18n="tide_slack">Slack (Low Tide)</option>
+                  <option value="incoming" data-i18n="tide_incoming">Incoming (Flood Tide)</option>
+                  <option value="high" data-i18n="tide_high">Slack (High Tide)</option>
+                  <option value="outgoing" data-i18n="tide_outgoing">Outgoing (Ebb Tide)</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label data-i18n="sim_rip_probability">Rip Current Presence</label>
+                <select id="sim-rip" class="glass-select">
+                  <option value="none" data-i18n="rip_none">Undetected / None</option>
+                  <option value="moderate" data-i18n="rip_moderate">Moderate Signs</option>
+                  <option value="active" data-i18n="rip_active">Highly Active Rip Channels</option>
+                </select>
+              </div>
+
+              <button type="submit" class="btn btn-cyan btn-full-width margin-top-md" data-i18n="btn_recalculate">Update Risk Prediction</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Output Report Panel -->
+        <div class="card ai-report-card">
+          <div class="card-header border-bottom">
+            <h2 data-i18n="ai_output_title">AI Risk Prediction Assessment</h2>
+            <span class="live-tag" data-i18n="simulated_model">Predictive Neural Model</span>
+          </div>
+          <div class="card-body">
+            <div class="prediction-gauge-row">
+              <div class="gauge-display-container">
+                <div class="gauge-display-ring" id="report-gauge-ring">
+                  <span class="gauge-display-number" id="report-risk-pct">15%</span>
+                  <span class="gauge-display-tag" id="report-risk-tag">Low Risk</span>
+                </div>
+              </div>
+              <div class="gauge-analysis-text">
+                <h3 data-i18n="risk_factors_analyzed">Synthesized Safety Factors</h3>
+                <p id="report-summary-p">The environmental indicators indicate highly favorable conditions. Safe for primary swimming, kayaking, and general marine sports.</p>
+              </div>
+            </div>
+
+            <!-- Risk indicators items -->
+            <div class="risk-breakdown-box">
+              <h3 data-i18n="risk_category_scores">Calculated Threat Indices</h3>
+              
+              <div class="risk-bar-group">
+                <div class="risk-bar-header">
+                  <span data-i18n="rip_current_danger">Rip Current Danger</span>
+                  <span id="pct-rip-danger">10%</span>
+                </div>
+                <div class="risk-bar-track">
+                  <div class="risk-bar-fill cyan" id="fill-rip-danger" style="width: 10%;"></div>
+                </div>
+              </div>
+
+              <div class="risk-bar-group">
+                <div class="risk-bar-header">
+                  <span data-i18n="drowning_hazard">Wave Impact Force</span>
+                  <span id="pct-wave-danger">20%</span>
+                </div>
+                <div class="risk-bar-track">
+                  <div class="risk-bar-fill cyan" id="fill-wave-danger" style="width: 20%;"></div>
+                </div>
+              </div>
+
+              <div class="risk-bar-group">
+                <div class="risk-bar-header">
+                  <span data-i18n="navigation_difficulty">Navigation Complexity</span>
+                  <span id="pct-nav-danger">15%</span>
+                </div>
+                <div class="risk-bar-track">
+                  <div class="risk-bar-fill cyan" id="fill-nav-danger" style="width: 15%;"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Action Advice Area -->
+            <div class="safety-advisory-card cyan" id="safety-advisory-container">
+              <div class="advisory-icon-box">
+                <i data-lucide="shield-check" id="advisory-icon"></i>
+              </div>
+              <div class="advisory-text">
+                <h4 id="advisory-title">Safe Coastal Activities</h4>
+                <p id="advisory-body">Always obey standard flag notifications, avoid isolated rock pools, and swim inside the designated lifeguard boundaries.</p>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: HAZARD ALERTS -->
+    <section id="alerts-view" class="view-section">
+      <div class="alerts-layout">
+        
+        <!-- Sidebar controls -->
+        <div class="card alerts-controls">
+          <div class="card-header border-bottom">
+            <h2 data-i18n="alerts_filter_title">Alert Settings</h2>
+          </div>
+          <div class="card-body">
+            <h3 class="filter-title" data-i18n="filter_severity">Filter Severity</h3>
+            <div class="filter-options">
+              <button class="filter-btn active" data-level="all" data-i18n="filter_all">All Alerts</button>
+              <button class="filter-btn" data-level="high"><span class="dot red"></span><span data-i18n="level_high">High Severity</span></button>
+              <button class="filter-btn" data-level="medium"><span class="dot orange"></span><span data-i18n="level_medium">Medium Warning</span></button>
+              <button class="filter-btn" data-level="low"><span class="dot green"></span><span data-i18n="level_low">Advisory</span></button>
+            </div>
+
+            <div class="alert-subscription-box margin-top-lg border-top">
+              <h3 class="filter-title" data-i18n="subscribe_notifications">Instant Alerts Subscriptions</h3>
+              <p class="small-text" data-i18n="subscribe_text">Enter your number to receive automated SMS updates regarding sudden hazardous ocean shifts.</p>
+              <form id="subscribe-form" class="margin-top-sm">
+                <input type="tel" class="glass-input" placeholder="+91 99999-99999" required>
+                <button type="submit" class="btn btn-cyan btn-full-width margin-top-sm" data-i18n="btn_subscribe">Subscribe via SMS</button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- Main Alert Stream -->
+        <div class="alerts-stream">
+          <div class="stream-header">
+            <h2 data-i18n="active_warnings">Active Regional Ocean Hazards</h2>
+            <span class="active-count" id="active-hazards-count">3 Active Alerts</span>
+          </div>
+          
+          <div class="stream-list" id="hazard-stream-list">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- VIEW 5: SOS EMERGENCY PAGE -->
+    <section id="sos-view" class="view-section">
+      <div class="sos-container">
+        
+        <!-- Big SOS Panel -->
+        <div class="card sos-action-card">
+          <div class="sos-card-header">
+            <h1 data-i18n="sos_panel_title" class="danger-title">Emergency Rescue Broadcast</h1>
+            <p data-i18n="sos_panel_subtitle">Press and hold the button for 3 seconds to broadcast your live GPS tracking metrics directly to Marine Coast Guard responders.</p>
+          </div>
+          
+          <div class="sos-button-wrapper">
+            <button id="sos-trigger-btn" class="sos-trigger-btn">
+              <div class="sos-glow-ring ring1"></div>
+              <div class="sos-glow-ring ring2"></div>
+              <div class="sos-glow-ring ring3"></div>
+              <div class="sos-inner-circle">
+                <span class="sos-text">SOS</span>
+                <span class="sos-hold-text" data-i18n="sos_hold">HOLD TO ACTIVATE</span>
+              </div>
+            </button>
+            <div class="countdown-bar-container" id="sos-countdown-container" style="display: none;">
+              <div class="countdown-bar-fill" id="sos-countdown-fill"></div>
+            </div>
+          </div>
+
+          <div class="sos-gps-box">
+            <div class="gps-field">
+              <span class="label" data-i18n="gps_latitude">GPS Latitude:</span>
+              <span class="value" id="gps-lat">13.0827</span>
+            </div>
+            <div class="gps-field">
+              <span class="label" data-i18n="gps_longitude">GPS Longitude:</span>
+              <span class="value" id="gps-lng">80.2707</span>
+            </div>
+            <div class="gps-field">
+              <span class="label" data-i18n="gps_precision">Precision Radius:</span>
+              <span class="value">± 4m (GPS Locked)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rescue Tracker & Local Guide -->
+        <div class="sos-details-column">
+          <!-- Active rescue tracking tracker -->
+          <div class="card rescue-status-card disabled" id="rescue-tracker-card">
+            <div class="card-header border-bottom">
+              <h2 data-i18n="rescue_tracker_title">Dispatched Rescuer Tracker</h2>
+              <span class="status-indicator" id="rescue-overall-status" data-i18n="rescue_inactive">Beacon Standby</span>
+            </div>
+            <div class="card-body">
+              <div class="stepper-vertical">
+                <div class="step-item" id="step-1">
+                  <div class="step-circle"><i data-lucide="radio" class="step-icon"></i></div>
+                  <div class="step-content">
+                    <h4 data-i18n="step_1_title">Beacon Broadcasting</h4>
+                    <p data-i18n="step_1_desc">Emergency request and precise positioning transmitted to regional base.</p>
+                  </div>
+                </div>
+
+                <div class="step-item" id="step-2">
+                  <div class="step-circle"><i data-lucide="shield" class="step-icon"></i></div>
+                  <div class="step-content">
+                    <h4 data-i18n="step_2_title">Coast Guard Approved</h4>
+                    <p data-i18n="step_2_desc">Search and Rescue unit dispatch finalized. Search coordinator assigned.</p>
+                  </div>
+                </div>
+
+                <div class="step-item" id="step-3">
+                  <div class="step-circle"><i data-lucide="ship" class="step-icon"></i></div>
+                  <div class="step-content">
+                    <h4 data-i18n="step_3_title">Rescue Vessel Launched</h4>
+                    <p data-i18n="step_3_desc">Inshore inflatable rescue boat or helicopter launched to direct coordinates.</p>
+                  </div>
+                </div>
+
+                <div class="step-item" id="step-4">
+                  <div class="step-circle"><i data-lucide="locate-fixed" class="step-icon"></i></div>
+                  <div class="step-content">
+                    <h4 data-i18n="step_4_title">Visual Contact Made</h4>
+                    <p data-i18n="step_4_desc">Rescuers are actively recovering victims from the target marine zone.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Disaster helpline directory -->
+          <div class="card contacts-card">
+            <div class="card-header border-bottom">
+              <h2 data-i18n="disaster_contacts_title">Coastal Disaster Response Directory</h2>
+            </div>
+            <div class="card-body contacts-grid">
+              <div class="contact-item">
+                <div class="contact-details">
+                  <strong data-i18n="contact_icg">Indian Coast Guard (ICG)</strong>
+                  <span>Toll-Free Search & Rescue Hotline</span>
+                </div>
+                <a href="tel:1554" class="phone-link"><i data-lucide="phone"></i> 1554</a>
+              </div>
+              <div class="contact-item">
+                <div class="contact-details">
+                  <strong data-i18n="contact_ndrf">NDRF Control Room</strong>
+                  <span>National Disaster Response Force</span>
+                </div>
+                <a href="tel:01123438091" class="phone-link"><i data-lucide="phone"></i> 011-23438091</a>
+              </div>
+              <div class="contact-item">
+                <div class="contact-details">
+                  <strong data-i18n="contact_sdma">Coastal State SDMA</strong>
+                  <span>Disaster Management Authority</span>
+                </div>
+                <a href="tel:1070" class="phone-link"><i data-lucide="phone"></i> 1070 / 1077</a>
+              </div>
+              <div class="contact-item">
+                <div class="contact-details">
+                  <strong data-i18n="contact_fisheries">Fisheries Department Helpline</strong>
+                  <span>Incois / State Port Officer</span>
+                </div>
+                <a href="tel:18004250354" class="phone-link"><i data-lucide="phone"></i> 1800-425-0354</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Lifesaving guidelines guide -->
+          <div class="card survival-guide-card">
+            <div class="card-header border-bottom">
+              <h2 data-i18n="survival_guide_title">Critical Emergency Guide</h2>
+            </div>
+            <div class="card-body">
+              <div class="guide-item">
+                <div class="guide-number">01</div>
+                <div class="guide-desc">
+                  <strong data-i18n="guide_1_strong">Surviving a Rip Current:</strong>
+                  <span data-i18n="guide_1_text">Do not swim directly against the current. Swim parallel to the shore until you break free, then swim at an angle toward land. Float if you grow exhausted.</span>
+                </div>
+              </div>
+
+              <div class="guide-item">
+                <div class="guide-number">02</div>
+                <div class="guide-desc">
+                  <strong data-i18n="guide_2_strong">Tread Water & Save Energy:</strong>
+                  <span data-i18n="guide_2_text">Keep your head above water, move your arms and legs gently. Conserve your energy. Do not fight the waves; let them float you.</span>
+                </div>
+              </div>
+
+              <div class="guide-item">
+                <div class="guide-number">03</div>
+                <div class="guide-desc">
+                  <strong data-i18n="guide_3_strong">Hypothermia Prevention:</strong>
+                  <span data-i18n="guide_3_text">If floating with others, huddle together in a circle to share warmth. Keep your arms close to your sides and curl your knees to conserve core warmth.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Notification Toasts Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Lucide Icons Library -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Leaflet Map JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <!-- Custom Application Logic JS -->
+  <script src="app.js"></script>
+</body>
+</html>
